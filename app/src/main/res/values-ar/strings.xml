@@ -235,6 +235,8 @@
     <string name="resize_fill">ملء الشاشة</string>
     <string name="resize_zoom">تكبير</string>
     <string name="controls_download_desc">تنزيل ملف البث</string>
+    <string name="recommendations">مقترحات لك</string>
+    <string name="recommendations_empty">شاهد بعض المقاطع لتظهر المقترحات هنا. يجب أن يكون سجل المشاهدة مفعّلًا.</string>
     <string name="tab_bookmarks">الإشارات المرجعية</string>
     <string name="use_inexact_seek_title">استخدام التنقّل السريع غير الدقيق</string>
     <string name="use_inexact_seek_summary">يتيح التنقّل غير الدقيق للمشغّل الانتقال إلى المواضع بسرعة أكبر وبدقة أقل. لا يعمل التنقّل بمقدار 5 أو 15 أو 25 ثانية مع هذا</string>
