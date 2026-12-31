@@ -246,6 +246,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             NavigationHelper.playOnMainPlayer(context,
                     Objects.requireNonNull(player.getPlayQueue()), true);
         }));
+        binding.switchToBackgroundButton.setOnClickListener(v -> {
+            final PlayQueue playQueue = player.getPlayQueue();
+            if (playQueue != null) {
+                player.setRecovery();
+                NavigationHelper.playOnBackgroundPlayer(context, playQueue, true);
+            }
+        });
         binding.playWithKodi.setOnClickListener(makeOnClickListener(this::onPlayWithKodiClicked));
         binding.openInBrowser.setOnClickListener(makeOnClickListener(this::onOpenInBrowserClicked));
         binding.playerCloseButton.setOnClickListener(makeOnClickListener(() ->
@@ -309,6 +316,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.share.setOnClickListener(null);
         binding.share.setOnLongClickListener(null);
         binding.fullScreenButton.setOnClickListener(null);
+        binding.switchToBackgroundButton.setOnClickListener(null);
         binding.screenRotationButton.setOnClickListener(null);
         binding.playWithKodi.setOnClickListener(null);
         binding.openInBrowser.setOnClickListener(null);

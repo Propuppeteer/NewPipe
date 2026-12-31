@@ -163,6 +163,7 @@ public final class PopupPlayerUi extends VideoPlayerUi {
     @Override
     protected void setupElementsVisibility() {
         binding.fullScreenButton.setVisibility(View.VISIBLE);
+        binding.switchToBackgroundButton.setVisibility(View.VISIBLE);
         binding.screenRotationButton.setVisibility(View.GONE);
         binding.resizeTextView.setVisibility(View.GONE);
         binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.GONE);
@@ -184,7 +185,7 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         binding.topControls.setFocusable(false);
         binding.bottomControls.bringToFront();
         // Workaround that UI elements are pushed off screen
-        binding.audioTrackTextView.setMaxWidth(DeviceUtils.dpToPx(48, context));
+        binding.audioTrackTextView.setMaxWidth(DeviceUtils.dpToPx(24, context));
         super.setupElementsVisibility();
     }
 
