@@ -121,6 +121,7 @@ import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InfoCache;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SerializedCache;
@@ -270,6 +271,9 @@ public final class Player implements PlaybackListener, Listener {
     private final SharedPreferences prefs;
     @NonNull
     private final HistoryRecordManager recordManager;
+
+    @NonNull
+    private final StreamErrorRetryPolicy streamErrorRetryPolicy = new StreamErrorRetryPolicy();
 
     private boolean screenOn = true;
 
@@ -1577,9 +1581,21 @@ public final class Player implements PlaybackListener, Listener {
             case ERROR_CODE_PARSING_MANIFEST_MALFORMED:
             case ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED:
             case ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED:
-                // Source errors, signal on playQueue and move on:
-                if (!exoPlayerIsNull() && playQueue != null) {
-                    playQueue.error();
+                // Source errors, e.g. an expired URL: extract the stream again and continue from
+                // the same position. If that does not help, move on to the next stream, if any.
+                if (retryCurrentStream()) {
+                    isCatchableException = true;
+                    onBuffering();
+                } else if (!exoPlayerIsNull() && playQueue != null) {
+                    if (playQueue.getIndex() + 1 < playQueue.size() || !playQueue.isComplete()) {
+                        playQueue.error();
+                    } else {
+                        // There is nothing to move on to: signaling an error on playQueue would
+                        // point it past its last item and leave the player loading forever.
+                        // Pause instead, so that the play button can be used to try again.
+                        simpleExoPlayer.pause();
+                        changeState(STATE_PAUSED);
+                    }
                 }
                 break;
             case ERROR_CODE_TIMEOUT:
@@ -1604,6 +1620,45 @@ public final class Player implements PlaybackListener, Listener {
         if (fragmentListener != null) {
             fragmentListener.onPlayerError(error, isCatchableException);
         }
+    }
+
+    /**
+     * Discards the cached data of the current stream and loads it again, unless that was already
+     * tried too many times. The playback position is kept.
+     *
+     * @return whether the stream is being loaded again
+     */
+    private boolean retryCurrentStream() {
+        if (exoPlayerIsNull() || playQueue == null
+                || playQueue.getIndex() != simpleExoPlayer.getCurrentMediaItemIndex()) {
+            return false;
+        }
+        final PlayQueueItem item = playQueue.getItem();
+        if (item == null) {
+            return false;
+        }
+
+        // Also when giving up, so that trying again later does not use the broken data
+        InfoCache.getInstance().removeInfo(item.getServiceId(), item.getUrl(),
+                InfoCache.Type.STREAM);
+
+        final long position = Math.max(0, simpleExoPlayer.getCurrentPosition());
+        if (isLive()) {
+            // go back to the live edge
+            playQueue.unsetRecovery(playQueue.getIndex());
+        } else {
+            // setRecovery() would lose the position if the duration is not known yet
+            playQueue.setRecovery(playQueue.getIndex(), position);
+        }
+
+        if (!streamErrorRetryPolicy.shouldRetry(item.getUrl(), position)) {
+            streamErrorRetryPolicy.reset();
+            return false;
+        }
+
+        Log.w(TAG, "Loading stream again after a source error, url=[" + item.getUrl() + "]");
+        reloadPlayQueueManager();
+        return true;
     }
 
     private void createErrorNotification(@NonNull final PlaybackException error) {
